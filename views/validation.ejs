@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validación Auth0 - ITM</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .json-display {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .status-badge {
+            font-size: 0.8em;
+        }
+        .refresh-btn {
+            animation: spin 2s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <img src="/Logo-ITM-01.png" alt="Logo ITM" style="height: 40px;" class="me-3">
+            <span class="navbar-brand">Validación Auth0 - ITM</span>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/">Dashboard</a>
+                <a class="nav-link" href="/profile">Perfil</a>
+                <a class="nav-link" href="/logout">Cerrar Sesión</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                        <h4 class="mb-0">🔍 Validación de Datos en Auth0</h4>
+                        <button class="btn btn-light btn-sm" onclick="refreshData()" id="refreshBtn">
+                            🔄 Actualizar
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info" role="alert">
+                            <strong>Instrucciones:</strong> Esta página te permite verificar en tiempo real que los datos se están guardando correctamente en Auth0. 
+                            Actualiza los datos en la página de perfil y luego refresca esta página para ver los cambios.
+                        </div>
+
+                        <!-- Información del usuario -->
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <h6>👤 Información de Sesión</h6>
+                                <p><strong>Email:</strong> <%= user.email %></p>
+                                <p><strong>ID Usuario:</strong> <code><%= user.sub %></code></p>
+                                <p><strong>Última actualización:</strong> <span id="lastUpdate">Cargando...</span></p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>📊 Estado de Validación</h6>
+                                <p><strong>Estado:</strong> <span id="validationStatus" class="badge bg-secondary">Verificando...</span></p>
+                                <p><strong>Datos encontrados:</strong> <span id="dataFound" class="badge bg-secondary">Verificando...</span></p>
+                            </div>
+                        </div>
+
+                        <!-- Datos de Auth0 -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>📋 User Metadata (Auth0)</h6>
+                                <div class="json-display" id="userMetadata">
+                                    Cargando datos...
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>🔍 Datos Completos del Usuario</h6>
+                                <div class="json-display" id="fullUserData">
+                                    Cargando datos...
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Instrucciones de validación -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <h6>📝 Cómo Validar la Actualización:</h6>
+                                        <ol>
+                                            <li>Ve a la página de <a href="/profile">Perfil</a></li>
+                                            <li>Modifica algún dato (tipo de documento, número, dirección, teléfono)</li>
+                                            <li>Guarda los cambios</li>
+                                            <li>Regresa a esta página y haz clic en "🔄 Actualizar"</li>
+                                            <li>Verifica que los datos aparezcan en la sección "User Metadata"</li>
+                                            <li>También puedes verificar en el <a href="https://manage.auth0.com/dashboard" target="_blank">Dashboard de Auth0</a></li>
+                                        </ol>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Cargar datos al cargar la página
+        window.onload = function() {
+            loadValidationData();
+        };
+
+        function refreshData() {
+            const btn = document.getElementById('refreshBtn');
+            btn.innerHTML = '🔄 Actualizando...';
+            btn.classList.add('refresh-btn');
+            
+            loadValidationData();
+            
+            setTimeout(() => {
+                btn.innerHTML = '🔄 Actualizar';
+                btn.classList.remove('refresh-btn');
+            }, 2000);
+        }
+
+        function loadValidationData() {
+            fetch('/api/user-data')
+                .then(response => response.json())
+                .then(data => {
+                    console.log('📊 Datos recibidos de Auth0:', data);
+                    
+                    // Actualizar información de sesión
+                    document.getElementById('lastUpdate').textContent = new Date().toLocaleString();
+                    
+                    // Mostrar user metadata
+                    const userMetadata = data.user_metadata || {};
+                    document.getElementById('userMetadata').innerHTML = 
+                        '<pre>' + JSON.stringify(userMetadata, null, 2) + '</pre>';
+                    
+                    // Mostrar datos completos
+                    document.getElementById('fullUserData').innerHTML = 
+                        '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                    
+                    // Actualizar estado de validación
+                    const hasMetadata = Object.keys(userMetadata).length > 0;
+                    document.getElementById('validationStatus').textContent = hasMetadata ? 'Datos encontrados' : 'Sin datos';
+                    document.getElementById('validationStatus').className = `badge ${hasMetadata ? 'bg-success' : 'bg-warning'}`;
+                    
+                    document.getElementById('dataFound').textContent = hasMetadata ? 'Sí' : 'No';
+                    document.getElementById('dataFound').className = `badge ${hasMetadata ? 'bg-success' : 'bg-warning'}`;
+                    
+                    // Mostrar alerta si no hay datos
+                    if (!hasMetadata) {
+                        showAlert('⚠️ No se encontraron datos en user_metadata. Ve a la página de perfil para agregar información.', 'warning');
+                    } else {
+                        showAlert('✅ Datos encontrados en Auth0. La integración está funcionando correctamente.', 'success');
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Error al cargar datos:', error);
+                    showAlert('❌ Error al cargar los datos de Auth0: ' + error.message, 'danger');
+                });
+        }
+
+        function showAlert(message, type) {
+            // Remover alertas anteriores
+            const existingAlerts = document.querySelectorAll('.alert:not(.alert-info)');
+            existingAlerts.forEach(alert => alert.remove());
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            `;
+            document.querySelector('.card-body').insertBefore(alertDiv, document.querySelector('.alert-info'));
+            
+            // Auto-remover después de 3 segundos
+            let timeoutId = setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 3000);
+            
+            // Configurar evento de cerrar manual
+            const closeBtn = alertDiv.querySelector('.btn-close');
+            closeBtn.addEventListener('click', () => {
+                clearTimeout(timeoutId);
+                alertDiv.remove();
+            });
+        }
+    </script>
+</body>
+</html>

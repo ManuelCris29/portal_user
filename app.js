@@ -56,6 +56,14 @@ app.get('/profile', (req, res) => {
   }
 });
 
+app.get('/validation', (req, res) => {
+  if (req.oidc.isAuthenticated()) {
+    res.render('validation', { user: req.oidc.user });
+  } else {
+    res.redirect('/');
+  }
+});
+
 // Importar y usar rutas de usuario
 const userRoutes = require('./routes/user');
 app.use('/api', userRoutes);

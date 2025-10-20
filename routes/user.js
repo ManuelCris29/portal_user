@@ -55,9 +55,21 @@ router.post('/update-profile', async (req, res) => {
 
         const updatedUser = await auth0API.updateUserMetadata(userId, userMetadata);
         
+        // Verificar que la actualización fue exitosa
+        console.log('✅ Usuario actualizado en Auth0:', {
+            userId: updatedUser.user_id,
+            userMetadata: updatedUser.user_metadata,
+            updatedAt: updatedUser.updated_at
+        });
+
+        // Obtener datos actualizados para verificar
+        const verifyUser = await auth0API.getUser(userId);
+        console.log('🔍 Verificación - Datos actuales en Auth0:', verifyUser.user_metadata);
+        
         res.json({ 
             success: true, 
             user: updatedUser,
+            verifiedData: verifyUser.user_metadata,
             message: 'Datos actualizados exitosamente en Auth0'
         });
     } catch (error) {
